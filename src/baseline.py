@@ -20,6 +20,11 @@ Name That LLM - 可运行基线方案
     python src/baseline.py
     python src/baseline.py --folds 5 --no-cv     # 跳过交叉验证，直接训练并出提交
 
+Kaggle Notebook：
+    把本文件整个粘贴到一个代码单元格直接运行即可。代码会自动处理
+    Notebook 中没有 __file__、sys.argv 带 kernel 参数这两个坑，
+    并额外把提交写到 /kaggle/working/submission.parquet。
+
 依赖：numpy pandas scipy scikit-learn pyarrow joblib
 """
 
@@ -48,8 +53,20 @@ from sklearn.svm import LinearSVC
 SEED = 42
 N_SPLITS = 5
 
-# 数据/输出目录：优先 Kaggle 路径，其次本地 data/
-ROOT = Path(__file__).resolve().parents[1]
+
+def _project_root() -> Path:
+    """返回项目根目录。
+
+    命令行运行时用 __file__；直接粘贴到 Jupyter/Kaggle 单元格时没有 __file__，
+    此时退回当前工作目录（Kaggle 下是 /kaggle/working）。
+    """
+    try:
+        return Path(__file__).resolve().parents[1]
+    except NameError:
+        return Path.cwd()
+
+
+ROOT = _project_root()
 
 # 标点/排版计数用的正则。保持原样，不做"清洗"，因为这些正是模型指纹。
 STYLE_PATTERNS = {
@@ -279,21 +296,35 @@ def write_submission(test: pd.DataFrame, pred: np.ndarray, sample: pd.DataFrame 
 
 
 def resolve_data_dir(arg: str | None) -> Path:
+    """定位数据目录：命令行参数 > Kaggle 输入 > 本地 data/。"""
     if arg:
         return Path(arg)
-    for cand in [Path("/kaggle/input/name-that-llm"), ROOT / "data", Path.cwd() / "data"]:
+
+    candidates = [
+        Path("/kaggle/input/name-that-llm"),
+        Path("/kaggle/input/competitions/name-that-llm"),
+        ROOT / "data",
+        Path.cwd() / "data",
+    ]
+    for cand in candidates:
         if (cand / "train.csv").exists():
             return cand
+
+    # Kaggle 上竞赛数据目录名偶尔与 slug 不完全一致，兜底搜索 /kaggle/input/*/train.csv
+    for p in Path("/kaggle/input").glob("*/train.csv"):
+        if (p.parent / "test.csv").exists():
+            return p.parent
+
     raise FileNotFoundError("找不到 train.csv，请用 --data-dir 指定数据目录")
 
 
-def main():
+def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Name That LLM baseline")
     parser.add_argument("--data-dir", default=None)
     parser.add_argument("--output-dir", default=str(ROOT / "outputs"))
     parser.add_argument("--folds", type=int, default=N_SPLITS)
     parser.add_argument("--no-cv", action="store_true", help="跳过交叉验证")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     data_dir = resolve_data_dir(args.data_dir)
     out_dir = Path(args.output_dir)
@@ -324,4 +355,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # 直接粘贴到 Kaggle/Jupyter 单元格时，sys.argv 里是 kernel 的启动参数
+    # （例如 -f /root/.../kernel.json），不能交给 argparse；此时用默认参数。
+    _in_notebook = "ipykernel" in sys.modules or "IPython" in sys.modules
+    main([] if _in_notebook else None)

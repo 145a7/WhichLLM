@@ -1,0 +1,6 @@
+# DeBERTa 相关依赖（本地 CPU 版装在 pylibs/，不写入 base 环境）
+# GPU（RTX 50 系需 CUDA 12.8）：
+#   python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+torch>=2.0
+transformers>=4.40
+sentencepiece
