@@ -33,20 +33,17 @@ FOLDS = 5
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", default="deberta_base_L256")
+    parser.add_argument("--weights", default="0.1,0.3,0.6")
     args = parser.parse_args()
+    weights = [float(v.strip()) for v in args.weights.split(",") if v.strip()]
     df = pd.read_csv(ROOT / "data" / "train.csv")
     E = np.load(ROOT / "outputs" / f"emb_{args.tag}_train.npy")
     y = df["model"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=FOLDS, shuffle=True, random_state=SEED)
 
-    specs = {
-        "sparse": [],
-        "E+cE": [("E", 1.0), ("cE", 1.0)],
-        "sparse+E(0.3)": [("E", 0.3)],
-        "sparse+cE(0.3)": [("cE", 0.3)],
-        "sparse+E(0.3)+cE(0.3)": [("E", 0.3), ("cE", 0.3)],
-        "sparse+E(0.6)+cE(0.6)": [("E", 0.6), ("cE", 0.6)],
-    }
+    specs = {"sparse": []}
+    for w in weights:
+        specs[f"sparse+cE({w:g})"] = [("cE", w)]
     oof = {k: np.empty(len(df), dtype=object) for k in specs}
 
     for fold, (tr_idx, va_idx) in enumerate(

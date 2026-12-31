@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-06",
+  "baseline": {
+    "method": "improved.py",
+    "balanced_accuracy": 0.4052,
+    "fold_scores": [0.4001, 0.3981, 0.4444, 0.3593, 0.4241]
+  },
+  "experiments": [
+    {
+      "name": "allocation_features_weight_0.3",
+      "method": "sparse + relative allocation features",
+      "balanced_accuracy": 0.3961,
+      "accepted": false
+    },
+    {
+      "name": "allocation_features_weight_0.6",
+      "method": "sparse + relative allocation features",
+      "balanced_accuracy": 0.3928,
+      "accepted": false
+    },
+    {
+      "name": "deberta_base_L256_centered_embedding",
+      "method": "sparse + centered DeBERTa-base-L256 embedding, weight 0.3",
+      "balanced_accuracy": 0.4223,
+      "accepted": true,
+      "note": "Best low-cost sparse+embedding increment"
+    },
+    {
+      "name": "deberta_base_L256_raw_embedding",
+      "method": "sparse + raw DeBERTa-base-L256 embedding, weight 0.3",
+      "balanced_accuracy": 0.3745,
+      "accepted": false
+    },
+    {
+      "name": "final_log_ensemble",
+      "method": "sparse + DeBERTa base/small/large LDA/LR log blend",
+      "balanced_accuracy": 0.5957,
+      "accepted": true,
+      "components": {
+        "sparse": 0.4052,
+        "deberta_base_L384_mean|lda": 0.4953,
+        "deberta_base_L384_mean|lr": 0.4716,
+        "deberta_base_L384_last4|lda": 0.4983,
+        "deberta_base_L384_last4|lr": 0.4823,
+        "deberta_small_L384_mean|lda": 0.4649,
+        "deberta_small_L384_mean|lr": 0.4497,
+        "deberta_large_L384_mean|lda": 0.5224,
+        "deberta_large_L384_mean|lr": 0.5050
+      }
+    },
+    {
+      "name": "deberta_base_L256_centered_weight_search",
+      "method": "sparse + centered DeBERTa-base-L256 embedding",
+      "weights": [0.02, 0.025, 0.035, 0.0425, 0.045, 0.0475, 0.05, 0.06, 0.075, 0.1, 0.125, 0.15, 0.2, 0.3, 0.6, 1.0],
+      "scores": [0.4812, 0.4912, 0.5041, 0.5049, 0.506, 0.5041, 0.5001, 0.4997, 0.4912, 0.4775, 0.466, 0.4553, 0.4427, 0.4223, 0.3808, 0.3482],
+      "best_weight": 0.045,
+      "balanced_accuracy": 0.506,
+      "accepted": true,
+      "note": "Sparse model improved by 0.1008 over 0.4052"
+    }
+  ],
+  "next_candidates": [
+    "Search centered-embedding weights for available DeBERTa tags",
+    "Coordinate-search LDA/LR component weights",
+    "Try prompt clustering variants",
+    "Try Sinkhorn calibration"
+  ],
+  "excluded_directions": [
+    "allocation_features",
+    "exclusive_template_features",
+    "raw_embedding_splicing",
+    "hard hierarchy"
+  ]
+}
